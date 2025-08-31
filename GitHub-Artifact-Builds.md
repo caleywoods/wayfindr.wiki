@@ -1,12 +1,51 @@
-# GitHub Actions Release Workflow
+# GitHub Actions Workflows
 
-## Overview
+This document describes the GitHub Actions workflows used in the Wayfindr project.
 
-This GitHub Actions workflow automates the process of building and releasing the Wayfindr mod whenever a new version tag is pushed to the repository. It simplifies the release process by automatically creating GitHub releases with the compiled JAR files.
+## Workflow Overview
 
-## Workflow Configuration
+The project uses two separate workflows:
+1. **Build Workflow**: Runs on pull requests to test code contributions
+2. **Release Workflow**: Runs on version tag pushes to create releases
 
-The workflow is defined in `.github/workflows/release.yml` and is triggered when tags matching the pattern `v*` (e.g., `v1.0.0`) are pushed to the repository.
+## Build Workflow
+
+The build workflow is defined in `.github/workflows/build.yml` and is triggered only on pull requests.
+
+```yaml
+name: build
+on:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build
+        run: ./gradlew build
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Artifacts
+          path: build/libs/
+```
+
+This workflow helps test code contributions without creating releases.
+
+## Release Workflow
+
+The release workflow is defined in `.github/workflows/release.yml` and is triggered when tags matching the pattern `v*` (e.g., `v1.0.0`) are pushed to the repository.
 
 ```yaml
 name: Release
@@ -54,7 +93,7 @@ jobs:
             build/libs/*.jar
 ```
 
-## How It Works
+### How the Release Workflow Works
 
 1. **Trigger**: The workflow runs whenever a tag starting with `v` is pushed to the repository
 2. **Build Process**:
@@ -71,7 +110,14 @@ jobs:
 
 ## Usage Instructions
 
-### Preparing a Release
+### Testing Pull Requests
+
+When someone submits a pull request to your repository:
+1. The build workflow will automatically run
+2. You can check the "Actions" tab to see if the build passed
+3. Build artifacts will be available for download if needed
+
+### Creating Releases
 
 1. **Update the version number** in `gradle.properties`:
    - Manually edit the `mod_version` property
@@ -94,16 +140,16 @@ jobs:
    - Watch the "Release" workflow execute
    - Once completed, a new release will appear in the "Releases" section
 
-## Benefits
+## Benefits of Separate Workflows
 
-- **Automation**: Eliminates manual steps in the release process
-- **Consistency**: Ensures every release follows the same build process
-- **Visibility**: Automatically generates release notes for better changelog tracking
-- **Separation of Concerns**: Regular builds still happen on every push and pull request, but releases only occur when explicitly tagged
+- **Clear Separation of Concerns**: Each workflow has a single responsibility
+- **Efficient Resource Usage**: Builds only run when necessary
+- **Simplified Debugging**: Easier to identify which workflow is failing
+- **Automated Releases**: No manual steps required for creating releases
 
 ## Troubleshooting
 
-If the workflow fails:
+If a workflow fails:
 1. Check the workflow run logs in the GitHub Actions tab
-2. Ensure your tag format follows the `vX.Y.Z` pattern
-3. Verify that the build process succeeds locally before pushing tags
+2. Ensure your tag format follows the `vX.Y.Z` pattern for releases
+3. Verify that the build process succeeds locally before pushing

@@ -46,7 +46,7 @@ jobs:
         id: create_release
         uses: softprops/action-gh-release@v2
         with:
-          name: Wayfindr v${{ steps.get_version.outputs.VERSION }}
+          name: Wayfindr-v${{ steps.get_version.outputs.VERSION }}
           draft: false
           prerelease: false
           generate_release_notes: true
@@ -65,7 +65,7 @@ jobs:
    - Builds the project using Gradle
 3. **Release Creation**:
    - Extracts the version number from the tag (removing the 'v' prefix)
-   - Creates a GitHub release with the name "Wayfindr v[version]"
+   - Creates a GitHub release with the name "Wayfindr-v[version]"
    - Attaches all JAR files from the `build/libs/` directory as release assets
    - Automatically generates release notes based on commits since the previous tag
 
